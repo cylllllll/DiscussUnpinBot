@@ -5,31 +5,59 @@ const bot = new Telegraf(process.env.BOT_TOKEN);
 
 bot.catch(console.log);
 
-const allowedChatIds =
-    process.env.ALLOWED_CHAT_IDS?.split(`,`).map(id => id.trim()).filter(Boolean) || [];
+const parseIds = value => value?.split(`,`).map(id => id.trim()).filter(Boolean) || [];
+const normalizeChatId = id => {
+    const chatIdStr = `${id}`.trim();
+    if (!chatIdStr) return null;
+    if (chatIdStr.startsWith(`-100`)) return chatIdStr;
+    if (/^-?\d+$/.test(chatIdStr)) {
+        const digits = chatIdStr.replace(/^-?/, ``);
+        return `-100${digits}`;
+    }
+    return chatIdStr;
+};
+
+const allowedChatIds = parseIds(process.env.ALLOWED_CHAT_IDS)
+    .map(normalizeChatId)
+    .filter(Boolean);
+const allowedUserIds = parseIds(process.env.ALLOWED_USER_IDS) || allowedChatIds;
+
+const isAllowedUser = ctx => {
+    if (!allowedUserIds.length) {
+        return true;
+    }
+
+    const userId = ctx.from?.id;
+    if (!userId) {
+        return false;
+    }
+
+    return allowedUserIds.includes(String(userId));
+};
 
 const isAllowedChat = ctx => {
+    const chatId = ctx.chat?.id; // this is the current group/supergroup id
+    const chatIdStr = String(chatId ?? ``);
+
     if (!allowedChatIds.length) {
         return true;
     }
 
-    const chatId = ctx.chat?.id;
     if (!chatId) {
         return false;
     }
-
-    return allowedChatIds.includes(String(chatId));
+    const matched = allowedChatIds.includes(chatIdStr);
+    return matched;
 };
 
 bot.command([`start`], ctx => {
-  if (!isAllowedChat(ctx)) {
+    if (!isAllowedUser(ctx)) {
         return;
-    } else {
-        ctx.reply(
-            `Hi, I'm a bot to unpin messages in your group when you post on the connected channel.`,
-        );
-  }
-   
+    }
+
+    ctx.reply(
+        `Hi, I'm a bot to unpin messages in your group when you post on the connected channel.`,
+    );
 });
 
 bot.on(`message`, async ctx => {
@@ -45,20 +73,31 @@ bot.on(`message`, async ctx => {
         }
     }
 });
-if (process.env.PORT && process.env.WEBHOOK_URL) {
-    bot.launch({
-        webhook: {
-            domain: process.env.WEBHOOK_URL,
-            port: process.env.PORT,
-        },
-    }).then(() =>
-        console.log(
-            `Bot is Online 🚀\nDOMAIN: ${process.env.WEBHOOK_URL}\nPORT: ${process.env.PORT}`,
-        ),
-    );
-} else {
-    bot.launch().then(() => console.log('Bot is Online  🚀'));
-}
+const startBot = async () => {
+    try {
+        if (process.env.PORT && process.env.WEBHOOK_URL) {
+            await bot.launch({
+                webhook: {
+                    domain: process.env.WEBHOOK_URL,
+                    port: Number(process.env.PORT),
+                },
+            });
+            console.log(
+                `Bot is Online 🚀 (webhook)\nDOMAIN: ${process.env.WEBHOOK_URL}\nPORT: ${process.env.PORT}`,
+            );
+        } else {
+            await bot.telegram.deleteWebhook({ drop_pending_updates: true });
+            await bot.launch({ dropPendingUpdates: true });
+            console.log(`Bot is Online 🚀 `);
+        }
+    } catch (error) {
+        console.error(`Failed to launch bot`, error);
+        process.exit(1);
+    }
+};
+
+startBot();
+console.log(allowedChatIds)
 
 // Enable graceful stop
 process.once('SIGINT', () => bot.stop('SIGINT'));
