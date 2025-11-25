@@ -12,4 +12,6 @@ A Telegram bot to unpin/repin messages in your group when you post on the connec
 2. `cd DiscussUnpinBot`
 3. `npm install`
 4. Edit `.env`
+    - `BOT_TOKEN=<bot token>`
+    - (optional) `ALLOWED_CHAT_IDS=<comma separated chat ids>` to restrict the bot to specific groups/supergroups
 5. `npm start`

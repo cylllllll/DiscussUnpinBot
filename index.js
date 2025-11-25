@@ -5,17 +5,38 @@ const bot = new Telegraf(process.env.BOT_TOKEN);
 
 bot.catch(console.log);
 
-bot.command([`start`, `help`], ctx => {
-    if (ctx.chat.type !== `private`) {
-        return;
+const allowedChatIds =
+    process.env.ALLOWED_CHAT_IDS?.split(`,`).map(id => id.trim()).filter(Boolean) || [];
+
+const isAllowedChat = ctx => {
+    if (!allowedChatIds.length) {
+        return true;
     }
 
-    ctx.reply(
-        `Hi, I'm a bot to unpin messages in your group when you post on the connected channel.`,
-    );
+    const chatId = ctx.chat?.id;
+    if (!chatId) {
+        return false;
+    }
+
+    return allowedChatIds.includes(String(chatId));
+};
+
+bot.command([`start`], ctx => {
+  if (!isAllowedChat(ctx)) {
+        return;
+    } else {
+        ctx.reply(
+            `Hi, I'm a bot to unpin messages in your group when you post on the connected channel.`,
+        );
+  }
+   
 });
 
 bot.on(`message`, async ctx => {
+    if (!isAllowedChat(ctx)) {
+        return;
+    }
+
     if (ctx.message.sender_chat?.type === `channel`) {
         try {
             await ctx.unpinChatMessage(ctx.message.message_id);
