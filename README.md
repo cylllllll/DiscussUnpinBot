@@ -18,3 +18,7 @@ A Telegram bot to unpin/repin messages in your group when you post on the connec
 5. `npm start`
 
 When `ALLOWED_CHAT_IDS` is set, the bot leaves groups outside the allowlist when added or when it receives a message. The bot also leaves a group if Telegram reports it lacks permission to manage pinned messages.
+
+## License
+
+Andrew Lane's upstream code and other third-party contributions retain their existing terms. See [LICENSE](LICENSE) for the upstream MIT License. Original contributions owned and licensable by cylllllll are provided under [MITNC-1.0 (MIT + NO CLAUDE)](LICENSE-MITNC). Prior MIT grants are not revoked.
